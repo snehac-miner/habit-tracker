@@ -46,6 +46,10 @@ function localDateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+function completionSet(completions) {
+  return completions instanceof Set ? completions : new Set(completions);
+}
+
 function isValidDateKey(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -54,7 +58,7 @@ function isValidDateKey(value) {
 }
 
 function currentStreak(completions, today = new Date()) {
-  const completed = new Set(completions);
+  const completed = completionSet(completions);
   const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   let streak = 0;
   while (completed.has(localDateKey(cursor))) {
@@ -77,9 +81,10 @@ function createWeeklyView(completions, today) {
   const week = document.createElement("ul");
   week.className = "weekly-view";
   week.setAttribute("aria-label", "Last 7 days, ending today");
+  const completedDates = completionSet(completions);
   for (const date of lastSevenDays(today)) {
     const key = localDateKey(date);
-    const completed = completions.includes(key);
+    const completed = completedDates.has(key);
     const label = `${date.toLocaleDateString(undefined, {
       weekday: "long", month: "long", day: "numeric", year: "numeric",
     })}: ${completed ? "completed" : "not completed"}`;
@@ -158,7 +163,8 @@ function toggleHabit(id) {
   const today = localDateKey(new Date());
   const habit = habits.find((item) => item.id === id);
   if (!habit) return;
-  const wasDone = habit.completions.includes(today);
+  const completedDates = completionSet(habit.completions);
+  const wasDone = completedDates.has(today);
   const nextHabits = habits.map((item) => item.id !== id ? item : {
     ...item,
     completions: wasDone
@@ -178,15 +184,17 @@ function render() {
   document.querySelector("#today").textContent = now.toLocaleDateString(undefined, {
     weekday: "short", month: "short", day: "numeric", year: "numeric",
   });
-  const doneCount = habits.filter((habit) => habit.completions.includes(displayedDate)).length;
+  const completionSets = new Map(habits.map((habit) => [habit.id, completionSet(habit.completions)]));
+  const doneCount = habits.filter((habit) => completionSets.get(habit.id).has(displayedDate)).length;
   document.querySelector("#progress").textContent = `${doneCount} of ${habits.length} done today`;
   document.querySelector("#progress-fill").style.width = `${habits.length ? doneCount / habits.length * 100 : 0}%`;
   document.querySelector("#empty-state").hidden = habits.length > 0;
-  habitList.replaceChildren();
+  const fragment = document.createDocumentFragment();
 
   for (const habit of habits) {
-    const done = habit.completions.includes(displayedDate);
-    const streak = currentStreak(habit.completions, now);
+    const completedDates = completionSets.get(habit.id);
+    const done = completedDates.has(displayedDate);
+    const streak = currentStreak(completedDates, now);
     const card = document.createElement("article");
     card.className = `habit-card${done ? " is-done" : ""}`;
     const symbol = document.createElement("span");
@@ -203,7 +211,7 @@ function render() {
     const streakValue = document.createElement("strong");
     streakValue.textContent = `${streak} ${streak === 1 ? "day" : "days"}`;
     streakText.append(streakValue, " current streak");
-    details.append(title, streakText, createWeeklyView(habit.completions, now));
+    details.append(title, streakText, createWeeklyView(completedDates, now));
     const button = document.createElement("button");
     button.type = "button";
     button.className = "toggle-button";
@@ -216,8 +224,9 @@ function render() {
     button.append(check, done ? "Done today" : "Mark done");
     button.addEventListener("click", () => toggleHabit(habit.id));
     card.append(symbol, details, button);
-    habitList.append(card);
+    fragment.append(card);
   }
+  habitList.replaceChildren(fragment);
 }
 
 form.addEventListener("submit", (event) => {
