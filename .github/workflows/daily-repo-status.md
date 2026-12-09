@@ -19,7 +19,7 @@ model-routing: false
 network: defaults
 engine:
   id: copilot
-  model: gpt-5
+
 tools:
   bash: ["cat", "ls", "find", "grep", "head", "tail", "wc"]
   github:
