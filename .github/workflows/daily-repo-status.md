@@ -15,6 +15,7 @@ permissions:
   pull-requests: read
   copilot-requests: write
 
+model-routing: false
 network: defaults
 
 tools:
