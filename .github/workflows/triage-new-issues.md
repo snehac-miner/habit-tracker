@@ -11,7 +11,7 @@ engine:
   id: copilot
   env:
     COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-model: router/economy
+model: gpt-4.1
 strict: true
 network:
   allowed: []
