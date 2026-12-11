@@ -13,6 +13,18 @@ function createContext({ dark = false, saved = null, blocked = false } = {}) {
   const elements = new Map();
   const document = {
     documentElement: { dataset: {} },
+    createDocumentFragment() {
+      return { append() {} };
+    },
+    createElement() {
+      return {
+        style: {},
+        className: "",
+        append() {},
+        setAttribute() {},
+        addEventListener() {},
+      };
+    },
     querySelector(selector) {
       if (!elements.has(selector)) {
         elements.set(selector, {
@@ -72,6 +84,8 @@ test("local calendar dates, weekly ranges, and streak boundaries", () => {
         context.completions = expected.slice(0, -1);
         assert.equal(vm.runInContext("currentStreak(completions, new Date(...parts))", context), 0, zone);
       }
+      context.completions = new Set(["2026-01-01", "2026-01-02", "2026-01-03"]);
+      assert.equal(vm.runInContext("currentStreak(completions, new Date(2026, 0, 3))", context), 3, zone);
       assert.equal(vm.runInContext("isValidDateKey('2024-02-29')", context), true);
       assert.equal(vm.runInContext("isValidDateKey('2026-02-29')", context), false);
     }
